@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Escape the Brain — AP Psychology</title>
+  <style>
+    :root{--accent:#2b7a78;--muted:#6b6b6b}
+    body{font-family: system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif; margin:0; padding:20px; background:#f6f6f6; color:#111}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:1.6rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:18px}
+    .card{background:white;border-radius:10px;padding:14px;box-shadow:0 6px 18px rgba(10,10,10,.06)}
+    .small{font-size:.9rem;color:var(--muted)}
+    button{background:var(--accent);color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .hint{background:#fff5; padding:8px;border-radius:6px;margin-top:8px}
+    .code-badge{display:inline-block;padding:6px 10px;border-radius:8px;background:#e9fffb;color:#085e5a;font-weight:700}
+    .final{margin-top:20px}
+    .questions{margin-top:12px}
+    .question{margin-bottom:10px}
+    label{display:block;margin-bottom:6px}
+    input[type="radio"]{margin-right:8px}
+    .success{background:#dff3e6;border-left:6px solid #36a16e;padding:8px;border-radius:6px}
+    footer{margin-top:18px;font-size:.9rem;color:var(--muted)}
+    .progress{font-weight:700}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#2b7a78,#128277);display:flex;align-items:center;justify-content:center;color:white;font-weight:700">🧠</div>
+    <div>
+      <h1>Escape the Brain — AP Psychology</h1>
+      <div class="small">5 stations • Multiple choice + riddles • Collect letters to escape</div>
+    </div>
+  </header>
+
+  <section class="grid" id="stationGrid"></section>
+
+  <div class="card final" id="finalCard" style="margin-top:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div class="small">Final goal</div>
+        <div><strong>Enter the final code to unlock the Corpus Callosum Gateway</strong></div>
+      </div>
+      <div class="progress" id="collectedLetters">Collected: —</div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+      <input id="finalInput" placeholder="enter final code (letters only)" style="flex:1;padding:8px;border-radius:6px;border:1px solid #ddd"/>
+      <button id="tryFinal">Unlock</button>
+    </div>
+
+    <div id="finalMessage" style="margin-top:12px"></div>
+  </div>
+
+  <footer>
+    Tip: Edit the stationContent in the HTML to change questions, hints, codes, and the final word.
+  </footer>
+
+<script>
+/* =========================
+   EDITABLE STATION DATA
+   - Change text, choices, correctIndex, and codeLetter
+   - finalCode is the word students must enter to escape
+   ========================= */
+const finalCode = "NEURO"; // <-- EDIT ME (uppercase, no spaces)
+
+// stationData: title, description, hint (riddle), questions [ {q, choices[], answerIndex} ], codeLetter
+const stationData = [
+  {
+    title: "Brainstem & Core",
+    desc: "Restore automatic survival processes.",
+    hint: "I keep you breathing and dreaming.",
+    codeLetter: "N",
+    questions: [
+      { q: "Which structure connects the brain to the spinal cord?", choices:["Cerebrum","Brain stem","Cerebellum","Thalamus"], answerIndex:1 },
+      { q: "Which regulates vital reflexes like breathing and heart rate?", choices:["Pons","Medulla","Reticular formation","Amygdala"], answerIndex:1 },
+      { q: "Which structure coordinates balance and fine motor skills?", choices:["Cerebellum","Frontal Lobe","Thalamus","Hippocampus"], answerIndex:0 },
+      { q: "Which network controls arousal and attention?", choices:["Reticular formation","Corpus callosum","Hypothalamus","Motor cortex"], answerIndex:0 }
+    ]
+  },
+  {
+    title: "Limbic Labyrinth",
+    desc: "Rebuild emotion & memory links.",
+    hint: "I'm shaped like a seahorse and hold new memories.",
+    codeLetter: "E",
+    questions: [
+      { q: "Which system processes emotion and memory?", choices:["Limbic system","Cerebral cortex","Occipital lobe","Corpus callosum"], answerIndex:0 },
+      { q: "Which structure forms and consolidates new memories?", choices:["Amygdala","Hippocampus","Medulla","Somatosensory cortex"], answerIndex:1 },
+      { q: "Which processes fear and attaches emotion to experiences?", choices:["Hypothalamus","Broca's area","Amygdala","Motor cortex"], answerIndex:2 },
+      { q: "Which regulates hunger, thirst, and body temperature?", choices:["Hypothalamus","Thalamus","Pons","Auditory cortex"], answerIndex:0 }
+    ]
+  },
+  {
+    title: "Cerebral Crossroads",
+    desc: "Reconnect higher-level processing.",
+    hint: "I am the bridge allowing left and right to share.",
+    codeLetter: "U",
+    questions: [
+      { q: "Which is the largest part of the brain for higher functions?", choices:["Cerebellum","Cerebrum","Thalamus","Reticular formation"], answerIndex:1 },
+      { q: "What is the thin folded outer layer that handles complex thought?", choices:["Cerebral cortex","Corpus callosum","Occipital lobe","Pons"], answerIndex:0 },
+      { q: "What connects the left and right hemispheres?", choices:["Corpus callosum","Hippocampus","Somatosensory cortex","Medulla"], answerIndex:0 },
+      { q: "Left hemisphere typically controls which functions?", choices:["Spatial & creative","Language & logic","Balance & posture","Breathing"], answerIndex:1 }
+    ]
+  },
+  {
+    title: "Lobe Locks",
+    desc: "Identify the lobes to restore cortical mapping.",
+    hint: "I plan, decide, and control impulses (front of the brain).",
+    codeLetter: "R",
+    questions: [
+      { q: "Which lobe is key for executive function and voluntary movement?", choices:["Temporal","Frontal","Occipital","Parietal"], answerIndex:1 },
+      { q: "Which lobe processes touch, temperature, and spatial sense?", choices:["Parietal","Frontal","Cerebellum","Temporal"], answerIndex:0 },
+      { q: "Which lobe primarily handles visual processing?", choices:["Occipital","Frontal","Parietal","Brain stem"], answerIndex:0 },
+      { q: "Which lobe processes auditory information and memory?", choices:["Temporal","Occipital","Somatosensory cortex","Reticular formation"], answerIndex:0 }
+    ]
+  },
+  {
+    title: "Cortex & Language Challenge",
+    desc: "Get specialized areas back online.",
+    hint: "I let you form words in the left frontal lobe.",
+    codeLetter: "O",
+    questions: [
+      { q: "Which cortex controls voluntary muscle movements?", choices:["Motor cortex","Visual cortex","Auditory cortex","Thalamus"], answerIndex:0 },
+      { q: "Which receives sensory info about touch and body position?", choices:["Somatosensory cortex","Motor cortex","Cerebellum","Hypothalamus"], answerIndex:0 },
+      { q: "Which cortex processes sound?", choices:["Auditory cortex","Visual cortex","Association cortex","Corpus callosum"], answerIndex:0 },
+      { q: "Which cortex interprets visual input?", choices:["Visual cortex","Motor cortex","Parietal lobe","Amygdala"], answerIndex:0 },
+      { q: "Which area produces language (speech production)?", choices:["Wernicke's area","Broca's area","Reticular formation","Pons"], answerIndex:1 },
+      { q: "Which area is primarily responsible for language comprehension?", choices:["Broca's area","Wernicke's area","Hypothalamus","Medulla"], answerIndex:1 },
+      { q: "Which cortex integrates information for planning and higher thought?", choices:["Association cortex","Occipital lobe","Medulla","Cerebellum"], answerIndex:0 }
+    ]
+  }
+];
+
+/* =========================
+   END EDITABLE BLOCK
+   ========================= */
+
+const stationGrid = document.getElementById('stationGrid');
+const collectedLettersEl = document.getElementById('collectedLetters');
+const finalInput = document.getElementById('finalInput');
+const tryFinalBtn = document.getElementById('tryFinal');
+const finalMessage = document.getElementById('finalMessage');
+
+let state = {
+  unlocked: JSON.parse(localStorage.getItem('unlockedStations') || '[]')
+};
+
+function saveState(){ localStorage.setItem('unlockedStations', JSON.stringify(state.unlocked)) }
+
+function renderStations(){
+  stationGrid.innerHTML = '';
+  stationData.forEach((s, i) => {
+    const unlocked = state.unlocked.includes(i);
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">${i+1}. ${s.title}</div>
+          <div class="small">${s.desc}</div>
+        </div>
+        <div>${unlocked ? `<span class="code-badge">${s.codeLetter}</span>` : `<button data-i="${i}" class="openBtn">Open</button>`}</div>
+      </div>
+      <div class="small" style="margin-top:8px">Hint: <em>${s.hint}</em></div>
+      <div id="questions-${i}" class="questions"></div>
+    `;
+    stationGrid.appendChild(card);
+  });
+  updateCollected();
+  // attach open handlers
+  document.querySelectorAll('.openBtn').forEach(b => b.addEventListener('click', e=>{
+    const i = Number(e.currentTarget.dataset.i); openStation(i);
+  }));
+}
+
+function openStation(idx){
+  const container = document.getElementById(`questions-${idx}`);
+  const s = stationData[idx];
+  container.innerHTML = '';
+  const form = document.createElement('form');
+  s.questions.forEach((q, qi) => {
+    const qdiv = document.createElement('div'); qdiv.className = 'question';
+    qdiv.innerHTML = `<label><strong>${qi+1}. ${q.q}</strong></label>`;
+    q.choices.forEach((c, ci) => {
+      const id = `s${idx}q${qi}c${ci}`;
+      const rb = `<div><label><input type="radio" name="q${qi}" value="${ci}" id="${id}"/> ${c}</label></div>`;
+      qdiv.insertAdjacentHTML('beforeend', rb);
+    });
+    form.appendChild(qdiv);
+  });
+  const submit = document.createElement('div'); submit.style.marginTop = '8px';
+  submit.innerHTML = `<button type="submit">Submit Answers</button> <button type="button" id="hint${idx}" style="margin-left:8px;background:#ffb703">Hint</button> <span id="feedback${idx}" style="margin-left:10px"></span>`;
+  form.appendChild(submit);
+  container.appendChild(form);
+
+  document.getElementById(`hint${idx}`).onclick = ()=> {
+    alert("HINT: " + s.hint);
+  };
+
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    const formData = new FormData(form);
+    let correct = 0;
+    s.questions.forEach((q, qi) => {
+      const val = formData.get(`q${qi}`);
+      if(val !== null && Number(val) === q.answerIndex) correct++;
+    });
+    const needed = Math.max(1, s.questions.length - 1); // <-- allows 1 wrong
+    const feedback = document.getElementById(`feedback${idx}`);
+    if(correct >= needed){
+      feedback.innerHTML = `<span class="success">Success! Station code: <span class="code-badge">${s.codeLetter}</span></span>`;
+      if(!state.unlocked.includes(idx)){ state.unlocked.push(idx); saveState(); renderStations(); }
+    } else {
+      feedback.innerHTML = `<span style="color:#b33">Not quite — ${correct}/${s.questions.length} correct. Try again or use Hint.</span>`;
+    }
+  };
+}
+
+function updateCollected(){
+  const letters = stationData.map((s,i) => state.unlocked.includes(i) ? s.codeLetter : '_');
+  collectedLettersEl.textContent = `Collected: ${letters.join(' ')}`;
+}
+
+tryFinalBtn.onclick = ()=>{
+  const val = (finalInput.value || '').toUpperCase().replace(/\s+/g,'');
+  if(val === finalCode.toUpperCase()){
+    finalMessage.innerHTML = `<div class="success">🎉 CORRECT — You escaped! All regions restored. Show this screen to your teacher for credit.</div>`;
+    // optional: clear state for next group:
+    // localStorage.removeItem('unlockedStations');
+  } else {
+    finalMessage.innerHTML = `<div style="color:#b33">That isn't the final code. Check your station letters and spelling.</div>`;
+  }
+};
+
+// render initially
+renderStations();
+</script>
+</body>
+</html>
